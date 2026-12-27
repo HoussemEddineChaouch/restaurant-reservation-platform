@@ -6,6 +6,7 @@ const { buildSchema } = require("graphql");
 const { typeDefs } = require("./graphql/schema");
 const { resolvers } = require("./graphql/resolvers");
 
+const { metricsMiddleware, metricsHandler } = require("./metrics");
 const userRoutes = require("./routes/userRoutes");
 const restaurantRoutes = require("./routes/restaurantRoutes");
 const reservationRoutes = require("./routes/reservationRoutes");
@@ -13,6 +14,7 @@ const reservationRoutes = require("./routes/reservationRoutes");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.use(metricsMiddleware);
 app.use(cors());
 app.use(bodyParser.json());
 
@@ -20,6 +22,9 @@ app.use(bodyParser.json());
 app.use("/api/users", userRoutes);
 app.use("/api/restaurants", restaurantRoutes);
 app.use("/api/reservations", reservationRoutes);
+
+// Prometheus scrape endpoint
+app.get("/metrics", metricsHandler);
 
 // Health check
 app.get("/health", (req, res) => {

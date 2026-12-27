@@ -1,6 +1,7 @@
 const grpc = require("@grpc/grpc-js");
 const protoLoader = require("@grpc/proto-loader");
 const path = require("path");
+const { instrument, startMetricsServer } = require("./metrics");
 const { HealthImplementation } = require("grpc-health-check");
 const { initDb } = require("./db/database");
 const handlers = require("./handlers/restaurantHandlers");
@@ -27,13 +28,15 @@ const start = async () => {
   await startConsumer();
 
   // Create gRPC server
+  startMetricsServer();
+
   const server = new grpc.Server();
 
   // Standard gRPC health check (used by Kubernetes probes)
   const health = new HealthImplementation({ "": "SERVING" });
   health.addToServer(server);
 
-  server.addService(restaurantProto.RestaurantService.service, {
+  server.addService(restaurantProto.RestaurantService.service, instrument({
     CreateRestaurant: handlers.createRestaurant,
     GetRestaurant: handlers.getRestaurant,
     ListRestaurants: handlers.listRestaurants,
@@ -42,7 +45,7 @@ const start = async () => {
     AddTable: handlers.addTable,
     GetAvailableTables: handlers.getAvailableTables,
     UpdateTableAvailability: handlers.updateTableAvailability,
-  });
+  }));
 
   const PORT = "0.0.0.0:50052";
 
