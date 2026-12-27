@@ -1,0 +1,38 @@
+# Default values = Amazon EKS
+image:
+  prefix: 761111086584.dkr.ecr.us-east-1.amazonaws.com/restaurant/
+  tag: "0319fa9"
+
+gateway:
+  serviceType: LoadBalancer
+  port: 80
+
+kafkaImage: confluentinc/cp-kafka:7.5.0
+zookeeperImage: confluentinc/cp-zookeeper:7.5.0
+
+services:
+  api-gateway:
+    replicas: 2
+    port: 3000
+    metricsPort: 3000
+    kafka: false
+    env:
+      USER_SERVICE_URL: user-service:50051
+      RESTAURANT_SERVICE_URL: restaurant-service:50052
+      RESERVATION_SERVICE_URL: reservation-service:50053
+  # One replica each: every pod keeps its own database file
+  user-service:
+    replicas: 1
+    port: 50051
+    metricsPort: 9101
+    kafka: false
+  restaurant-service:
+    replicas: 1
+    port: 50052
+    metricsPort: 9102
+    kafka: true
+  reservation-service:
+    replicas: 1
+    port: 50053
+    metricsPort: 9103
+    kafka: true

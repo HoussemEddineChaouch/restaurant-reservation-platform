@@ -1,0 +1,21 @@
+# ArgoCD Application for AWS EKS (uses helm/restaurant/values.yaml)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: restaurant
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/HoussemEddineChaouch/restaurant-reservation-platform.git
+    targetRevision: devops
+    path: helm/restaurant
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: restaurant
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

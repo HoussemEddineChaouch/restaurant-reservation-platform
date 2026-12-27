@@ -16,7 +16,7 @@ const registerUser = (call, callback) => {
     }
 
     // Check if email exists
-    const existing = db.exec(`SELECT id FROM users WHERE email = '${email}'`);
+    const existing = db.exec(`SELECT id FROM users WHERE email = ?`, [email]);
     if (existing.length > 0 && existing[0].values.length > 0) {
       return callback({ code: 6, message: "Email already registered" });
     }
@@ -51,7 +51,8 @@ const getUser = (call, callback) => {
     const db = getDb();
 
     const result = db.exec(
-      `SELECT id, name, email, phone FROM users WHERE id = '${id}'`,
+      `SELECT id, name, email, phone FROM users WHERE id = ?`,
+      [id],
     );
 
     if (result.length === 0 || result[0].values.length === 0) {
@@ -73,7 +74,8 @@ const validateUser = (call, callback) => {
     const db = getDb();
 
     const result = db.exec(
-      `SELECT id, name, email, password FROM users WHERE email = '${email}'`,
+      `SELECT id, name, email, password FROM users WHERE email = ?`,
+      [email],
     );
 
     if (result.length === 0 || result[0].values.length === 0) {
@@ -129,12 +131,12 @@ const deleteUser = (call, callback) => {
     const { id } = call.request;
     const db = getDb();
 
-    const result = db.exec(`SELECT id FROM users WHERE id = '${id}'`);
+    const result = db.exec(`SELECT id FROM users WHERE id = ?`, [id]);
     if (result.length === 0 || result[0].values.length === 0) {
       return callback({ code: 5, message: "User not found" });
     }
 
-    db.run(`DELETE FROM users WHERE id = '${id}'`);
+    db.run(`DELETE FROM users WHERE id = ?`, [id]);
     saveDb();
 
     console.log(`[UserService] User deleted: ${id}`);

@@ -1,0 +1,112 @@
+# One Deployment and one Service for each microservice listed in values.yaml
+{{- range $name, $svc := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    app: {{ $name }}
+spec:
+  replicas: {{ $svc.replicas }}
+  # A service with a database file must not run two copies, even during an update
+  strategy:
+    type: {{ if eq $name "api-gateway" }}RollingUpdate{{ else }}Recreate{{ end }}
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{{ $svc.metricsPort }}"
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      {{- if $svc.kafka }}
+      initContainers:
+        # Waits for Kafka and creates the topics before the service starts
+        - name: kafka-topics
+          image: {{ $.Values.kafkaImage }}
+          command: ["bash", "-c"]
+          args:
+            - |
+              for t in reservation.created reservation.cancelled table.availability.updated; do
+                until kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic $t --partitions 1 --replication-factor 1; do
+                  sleep 5
+                done
+              done
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.image.prefix }}{{ $name }}:{{ $.Values.image.tag }}"
+          ports:
+            - containerPort: {{ $svc.port }}
+            {{- if ne (int $svc.port) (int $svc.metricsPort) }}
+            - containerPort: {{ $svc.metricsPort }}
+            {{- end }}
+          env:
+            {{- if $svc.kafka }}
+            - name: KAFKA_BROKERS
+              value: kafka:9092
+            {{- end }}
+            {{- range $key, $value := $svc.env }}
+            - name: {{ $key }}
+              value: "{{ $value }}"
+            {{- end }}
+          # Is it ready to receive requests?
+          readinessProbe:
+            {{- if eq $name "api-gateway" }}
+            httpGet: { path: /health, port: {{ $svc.port }} }
+            {{- else }}
+            grpc: { port: {{ $svc.port }} }
+            {{- end }}
+            periodSeconds: 5
+          # Is it still alive? If not, Kubernetes restarts it
+          livenessProbe:
+            {{- if eq $name "api-gateway" }}
+            httpGet: { path: /health, port: {{ $svc.port }} }
+            {{- else }}
+            grpc: { port: {{ $svc.port }} }
+            {{- end }}
+            initialDelaySeconds: 15
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }
+          {{- if ne $name "api-gateway" }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          {{- end }}
+      {{- if ne $name "api-gateway" }}
+      volumes:
+        # Kept while the pod lives (enough for this demo)
+        - name: data
+          emptyDir: {}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    app: {{ $name }}
+spec:
+  {{- if eq $name "api-gateway" }}
+  type: {{ $.Values.gateway.serviceType }}
+  ports:
+    - port: {{ $.Values.gateway.port }}
+      targetPort: {{ $svc.port }}
+  {{- else }}
+  ports:
+    - port: {{ $svc.port }}
+      targetPort: {{ $svc.port }}
+  {{- end }}
+  selector:
+    app: {{ $name }}
+{{- end }}

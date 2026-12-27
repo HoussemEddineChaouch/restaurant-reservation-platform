@@ -6,7 +6,11 @@ const path = require("path");
 
 addRxPlugin(RxDBJsonDumpPlugin);
 
-const DB_PATH = path.join(__dirname, "../../reservations.json");
+// DATA_DIR lets a container keep its data on a mounted volume
+const DB_PATH = path.join(
+  process.env.DATA_DIR || path.join(__dirname, "../.."),
+  "reservations.json",
+);
 
 let db;
 let reservationsCollection;

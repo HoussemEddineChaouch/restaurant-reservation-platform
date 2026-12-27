@@ -24,3 +24,6 @@ Thumbs.db
 
 # VS Code
 .vscode/
+# Runtime data
+reservation-service/reservations.json
+infra/cluster.yaml

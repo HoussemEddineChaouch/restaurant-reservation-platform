@@ -1,6 +1,8 @@
 const grpc = require("@grpc/grpc-js");
 const protoLoader = require("@grpc/proto-loader");
 const path = require("path");
+const { instrument, startMetricsServer } = require("./metrics");
+const { HealthImplementation } = require("grpc-health-check");
 const { initDb } = require("./db/database");
 const { connectProducer } = require("./kafka/producer");
 const { startConsumer } = require("./kafka/consumer");
@@ -30,15 +32,21 @@ const start = async () => {
   await startConsumer();
 
   // Create gRPC server
+  startMetricsServer();
+
   const server = new grpc.Server();
 
-  server.addService(reservationProto.ReservationService.service, {
+  // Standard gRPC health check (used by Kubernetes probes)
+  const health = new HealthImplementation({ "": "SERVING" });
+  health.addToServer(server);
+
+  server.addService(reservationProto.ReservationService.service, instrument({
     CreateReservation: handlers.createReservation,
     GetReservation: handlers.getReservation,
     ListReservations: handlers.listReservations,
     CancelReservation: handlers.cancelReservation,
     GetUserReservations: handlers.getUserReservations,
-  });
+  }));
 
   const PORT = "0.0.0.0:50053";
 

@@ -1,0 +1,37 @@
+# Values for prometheus-community/kube-prometheus-stack
+alertmanager:
+  enabled: false
+
+# Control plane components are not reachable (managed by AWS on EKS)
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    additionalScrapeConfigs:
+      # Scrape every pod annotated with prometheus.io/scrape: "true"
+      - job_name: restaurant-pods
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [restaurant]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: "true"
+          - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+            action: replace
+            regex: ([^:]+)(?::\d+)?;(\d+)
+            replacement: $1:$2
+            target_label: __address__
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            target_label: app
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod

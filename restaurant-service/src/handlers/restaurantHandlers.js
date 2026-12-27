@@ -33,7 +33,8 @@ const getRestaurant = (call, callback) => {
     const db = getDb();
 
     const result = db.exec(
-      `SELECT id, name, address, cuisine, phone FROM restaurants WHERE id = '${id}'`,
+      `SELECT id, name, address, cuisine, phone FROM restaurants WHERE id = ?`,
+      [id],
     );
 
     if (result.length === 0 || result[0].values.length === 0) {
@@ -60,11 +61,13 @@ const listRestaurants = (call, callback) => {
     const db = getDb();
 
     let query = `SELECT id, name, address, cuisine FROM restaurants`;
+    const params = [];
     if (cuisine && cuisine.trim() !== "") {
-      query += ` WHERE cuisine = '${cuisine}'`;
+      query += ` WHERE cuisine = ?`;
+      params.push(cuisine);
     }
 
-    const result = db.exec(query);
+    const result = db.exec(query, params);
     const restaurants =
       result.length > 0
         ? result[0].values.map(([id, name, address, cuisine]) => ({
@@ -87,7 +90,7 @@ const updateRestaurant = (call, callback) => {
     const { id, name, address, cuisine, phone } = call.request;
     const db = getDb();
 
-    const result = db.exec(`SELECT id FROM restaurants WHERE id = '${id}'`);
+    const result = db.exec(`SELECT id FROM restaurants WHERE id = ?`, [id]);
     if (result.length === 0 || result[0].values.length === 0) {
       return callback({ code: 5, message: "Restaurant not found" });
     }
@@ -114,12 +117,12 @@ const deleteRestaurant = (call, callback) => {
     const { id } = call.request;
     const db = getDb();
 
-    const result = db.exec(`SELECT id FROM restaurants WHERE id = '${id}'`);
+    const result = db.exec(`SELECT id FROM restaurants WHERE id = ?`, [id]);
     if (result.length === 0 || result[0].values.length === 0) {
       return callback({ code: 5, message: "Restaurant not found" });
     }
 
-    db.run(`DELETE FROM restaurants WHERE id = '${id}'`);
+    db.run(`DELETE FROM restaurants WHERE id = ?`, [id]);
     saveDb();
 
     console.log(`[RestaurantService] Restaurant deleted: ${id}`);
@@ -141,7 +144,8 @@ const addTable = (call, callback) => {
     const db = getDb();
 
     const restaurant = db.exec(
-      `SELECT id FROM restaurants WHERE id = '${restaurant_id}'`,
+      `SELECT id FROM restaurants WHERE id = ?`,
+      [restaurant_id],
     );
     if (restaurant.length === 0 || restaurant[0].values.length === 0) {
       return callback({ code: 5, message: "Restaurant not found" });
@@ -173,13 +177,15 @@ const getAvailableTables = (call, callback) => {
     const result = db.exec(`
       SELECT t.id, t.label, t.capacity
       FROM tables t
-      WHERE t.restaurant_id = '${restaurant_id}'
-        AND t.capacity >= ${party_size}
+      WHERE t.restaurant_id = ?
+        AND t.capacity >= ?
         AND t.id NOT IN (
           SELECT ta.table_id FROM table_availability ta
-          WHERE ta.date = '${date}' AND ta.is_available = 0
+          WHERE ta.date = ? AND ta.is_available = 0
         )
-    `);
+    `,
+      [restaurant_id, party_size, date],
+    );
 
     const tables =
       result.length > 0
@@ -209,9 +215,11 @@ const updateTableAvailability = (call, callback) => {
     // Insert or update availability for this date
     db.run(`
       INSERT INTO table_availability (id, table_id, date, is_available)
-      VALUES ('${id}', '${table_id}', '${date}', ${availableInt})
-      ON CONFLICT(table_id, date) DO UPDATE SET is_available = ${availableInt}
-    `);
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(table_id, date) DO UPDATE SET is_available = ?
+    `,
+      [id, table_id, date, availableInt, availableInt],
+    );
 
     saveDb();
     console.log(
