@@ -1,6 +1,7 @@
 const grpc = require("@grpc/grpc-js");
 const protoLoader = require("@grpc/proto-loader");
 const path = require("path");
+const { HealthImplementation } = require("grpc-health-check");
 const { initDb } = require("./db/database");
 const handlers = require("./handlers/userHandlers");
 
@@ -21,6 +22,10 @@ const start = async () => {
   await initDb();
 
   const server = new grpc.Server();
+
+  // Standard gRPC health check (used by Kubernetes probes)
+  const health = new HealthImplementation({ "": "SERVING" });
+  health.addToServer(server);
 
   server.addService(userProto.UserService.service, {
     RegisterUser: handlers.registerUser,
