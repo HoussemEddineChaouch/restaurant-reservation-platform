@@ -1,0 +1,4 @@
+apiVersion: v2
+name: restaurant
+description: Restaurant reservation platform (4 microservices + Kafka)
+version: 0.1.0

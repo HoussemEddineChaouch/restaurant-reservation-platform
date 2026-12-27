@@ -1,0 +1,5 @@
+# Test on Docker Desktop: use the images built on this PC
+image:
+  prefix: ""
+gateway:
+  port: 8088
