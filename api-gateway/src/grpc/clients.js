@@ -34,17 +34,17 @@ const reservationProto = grpc.loadPackageDefinition(
 
 // Create gRPC clients
 const userClient = new userProto.UserService(
-  "localhost:50051",
+  process.env.USER_SERVICE_URL || "localhost:50051",
   grpc.credentials.createInsecure(),
 );
 
 const restaurantClient = new restaurantProto.RestaurantService(
-  "localhost:50052",
+  process.env.RESTAURANT_SERVICE_URL || "localhost:50052",
   grpc.credentials.createInsecure(),
 );
 
 const reservationClient = new reservationProto.ReservationService(
-  "localhost:50053",
+  process.env.RESERVATION_SERVICE_URL || "localhost:50053",
   grpc.credentials.createInsecure(),
 );
 
