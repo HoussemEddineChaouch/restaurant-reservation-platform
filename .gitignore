@@ -24,3 +24,5 @@ Thumbs.db
 
 # VS Code
 .vscode/
+# Runtime data
+reservation-service/reservations.json

@@ -36,9 +36,11 @@ const startConsumer = async () => {
         const id = uuidv4();
         db.run(`
           INSERT INTO table_availability (id, table_id, date, is_available)
-          VALUES ('${id}', '${data.tableId}', '${data.date}', 0)
+          VALUES (?, ?, ?, 0)
           ON CONFLICT(table_id, date) DO UPDATE SET is_available = 0
-        `);
+        `,
+          [id, data.tableId, data.date],
+        );
         saveDb();
 
         await producer.send({
@@ -67,8 +69,10 @@ const startConsumer = async () => {
         db.run(`
           UPDATE table_availability
           SET is_available = 1
-          WHERE table_id = '${data.tableId}' AND date = '${data.date}'
-        `);
+          WHERE table_id = ? AND date = ?
+        `,
+          [data.tableId, data.date],
+        );
         saveDb();
 
         await producer.send({

@@ -2,7 +2,11 @@ const initSqlJs = require("sql.js");
 const fs = require("fs");
 const path = require("path");
 
-const DB_PATH = path.join(__dirname, "../../users.db");
+// DATA_DIR lets a container keep its data on a mounted volume
+const DB_PATH = path.join(
+  process.env.DATA_DIR || path.join(__dirname, "../.."),
+  "users.db",
+);
 
 let db;
 
