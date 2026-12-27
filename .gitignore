@@ -26,3 +26,4 @@ Thumbs.db
 .vscode/
 # Runtime data
 reservation-service/reservations.json
+infra/cluster.yaml
